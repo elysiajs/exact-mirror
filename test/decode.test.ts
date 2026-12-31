@@ -131,6 +131,44 @@ describe('encode mode', () => {
 
 		expect(mirror(2 as any)).toBe('2')
 	})
+
+	it('leaves missing required arrays and records for validation to reject', () => {
+		const Item = t.Object({ name: t.String() })
+		const shape = t.Object({
+			items: t.Array(Item),
+			map: t.Record(t.String(), Item)
+		})
+		const mirror = createMirror(shape, { encode: true })
+
+		const encoded = mirror({} as any)
+		expect(encoded.items).toBeUndefined()
+		expect(encoded.map).toBeUndefined()
+		expect(Value.Check(shape, encoded)).toBe(false)
+	})
+
+	it('leaves invalid array and record values untouched instead of coercing them', () => {
+		const Item = t.Object({ name: t.String() })
+		const shape = t.Object({
+			items: t.Array(Item),
+			map: t.Record(t.String(), Item)
+		})
+		const mirror = createMirror(shape, { encode: true })
+
+		const encoded = mirror({ items: 'invalid', map: 'invalid' } as any)
+		expect(encoded).toEqual({ items: 'invalid', map: 'invalid' } as any)
+		expect(Value.Check(shape, encoded)).toBe(false)
+	})
+
+	it('still cleans arrays and records when encode is off', () => {
+		const Item = t.Object({ name: t.String() })
+		const shape = t.Object({
+			items: t.Array(Item),
+			map: t.Record(t.String(), Item)
+		})
+		const mirror = createMirror(shape)
+
+		expect(mirror({} as any)).toEqual({ items: [], map: {} })
+	})
 })
 
 describe('transform off (default)', () => {
