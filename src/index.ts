@@ -229,10 +229,12 @@ const handleRecord = (
 	const value = mirror(child as AnySchema, `ar${i}p`, instruction)
 
 	// a mirror may run on a value nothing checked: a string has one key per
-	// character, anything that is not a plain object has no entries to keep
+	// character, anything that is not a plain object has no entries to keep.
+	// Encode leaves an invalid value untouched so it can still be validated.
+	const invalidFallback = instruction.transform === 'encode' ? property : '{}'
 	let v =
 		`(()=>{` +
-		`if(typeof ${property}!=='object'||${property}===null||Array.isArray(${property}))return {};` +
+		`if(typeof ${property}!=='object'||${property}===null||Array.isArray(${property}))return ${invalidFallback};` +
 		`const ar${i}s=Object.keys(${property}),` +
 		`ar${i}v=Object.create(null);` +
 		`for(let i=0;i<ar${i}s.length;i++){` +
@@ -939,7 +941,12 @@ const mirrorNode = (
 
 			if (!isRoot) reference = `ar${i}s`
 
-			const guard = `if(!Array.isArray(${reference}))return ${sanitizedItems ? reference : '[]'};`
+			// Encode leaves an invalid value untouched so it can still be validated.
+			const invalidFallback =
+				sanitizedItems || instruction.transform === 'encode'
+					? reference
+					: '[]'
+			const guard = `if(!Array.isArray(${reference}))return ${invalidFallback};`
 
 			if (isRoot)
 				v = `${guard}const ar${i}v=new Array(${property}.length);`
